@@ -13,7 +13,6 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QScreen>
-#include <QTimer>
 #include <QVBoxLayout>
 Q_TAKEOVER_NATIVEEVENT_CPP(ElaContentDialog, d_func()->_appBar);
 ElaContentDialog::ElaContentDialog(QWidget* parent)
@@ -42,9 +41,6 @@ ElaContentDialog::ElaContentDialog(QWidget* parent)
     connect(d->_leftButton, &ElaPushButton::clicked, this, [=]() {
         onLeftButtonClicked();
         d->_doCloseAnimation(false);
-        QTimer::singleShot(0, nullptr, [=]() {
-            Q_EMIT leftButtonClicked();
-        });
     });
     d->_leftButton->setMinimumSize(0, 0);
     d->_leftButton->setMaximumSize(QSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX));
@@ -53,9 +49,6 @@ ElaContentDialog::ElaContentDialog(QWidget* parent)
     d->_middleButton = new ElaPushButton("minimum", this);
     connect(d->_middleButton, &ElaPushButton::clicked, this, [=]() {
         onMiddleButtonClicked();
-        QTimer::singleShot(0, nullptr, [=]() {
-            Q_EMIT middleButtonClicked();
-        });
     });
     d->_middleButton->setMinimumSize(0, 0);
     d->_middleButton->setMaximumSize(QSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX));
@@ -65,9 +58,6 @@ ElaContentDialog::ElaContentDialog(QWidget* parent)
     connect(d->_rightButton, &ElaPushButton::clicked, this, [=]() {
         onRightButtonClicked();
         d->_doCloseAnimation(true);
-        QTimer::singleShot(0, nullptr, [=]() {
-            Q_EMIT rightButtonClicked();
-        });
     });
     d->_rightButton->setLightDefaultColor(ElaThemeColor(ElaThemeType::Light, PrimaryNormal));
     d->_rightButton->setLightHoverColor(ElaThemeColor(ElaThemeType::Light, PrimaryHover));
@@ -119,14 +109,17 @@ ElaContentDialog::~ElaContentDialog()
 
 void ElaContentDialog::onLeftButtonClicked()
 {
+    Q_EMIT leftButtonClicked();
 }
 
 void ElaContentDialog::onMiddleButtonClicked()
 {
+    Q_EMIT middleButtonClicked();
 }
 
 void ElaContentDialog::onRightButtonClicked()
 {
+    Q_EMIT rightButtonClicked();
 }
 
 void ElaContentDialog::setCentralWidget(QWidget* centralWidget)
