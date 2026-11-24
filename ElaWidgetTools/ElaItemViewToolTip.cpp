@@ -34,7 +34,7 @@ ElaItemViewToolTip::ElaItemViewToolTip(QAbstractItemView* view)
     setStyle(nullptr); // 隔绝style
 
     d->_toolTipText = new ElaText(this);
-    d->_toolTipText->setTextPixelSize(17);
+    d->_toolTipText->setTextPixelSize(15);
     d->_toolTipText->setWordWrap(true);
 
     d->_mainLayout = new QVBoxLayout(this);

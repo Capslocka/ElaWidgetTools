@@ -31,7 +31,7 @@ ElaToolTip::ElaToolTip(QWidget* parent)
 
     d->_toolTipText = new ElaText(this);
     d->_toolTipText->setWordWrap(false);
-    d->_toolTipText->setTextPixelSize(17);
+    d->_toolTipText->setTextPixelSize(15);
     d->_mainLayout = new QVBoxLayout(this);
 #if defined(Q_OS_WIN) && QT_VERSION == QT_VERSION_CHECK(6, 11, 0)
     d->_mainLayout->setContentsMargins(d->_shadowBorderWidth, d->_shadowBorderWidth, d->_shadowBorderWidth, d->_shadowBorderWidth);
