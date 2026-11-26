@@ -55,8 +55,9 @@ ElaToolTip::~ElaToolTip()
 void ElaToolTip::setToolTip(QString toolTip)
 {
     Q_D(ElaToolTip);
-    resize(fontMetrics().horizontalAdvance(toolTip), height());
+    d->_pToolTip = toolTip;
     d->_toolTipText->setText(toolTip);
+    d->_adjustSize();
     Q_EMIT pToolTipChanged();
 }
 
@@ -78,9 +79,10 @@ void ElaToolTip::setCustomWidget(QWidget* customWidget)
         d->_mainLayout->removeWidget(d->_pCustomWidget);
         d->_pCustomWidget->deleteLater();
     }
+    d->_pCustomWidget = customWidget;
     d->_toolTipText->hide();
     d->_mainLayout->addWidget(customWidget);
-    d->_pCustomWidget = customWidget;
+    d->_adjustSize();
     Q_EMIT pCustomWidgetChanged();
 }
 

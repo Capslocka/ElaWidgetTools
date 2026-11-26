@@ -6,6 +6,7 @@
 #include <QMouseEvent>
 #include <QPropertyAnimation>
 #include <QTimer>
+#include <QVBoxLayout>
 
 #include "ElaItemViewToolTip.h"
 #include "ElaText.h"
@@ -147,4 +148,30 @@ void ElaItemViewToolTipPrivate::_updatePos()
         QPoint cursorPoint = QCursor::pos();
         q->move(cursorPoint.x() + 10, cursorPoint.y());
     }
+}
+
+void ElaItemViewToolTipPrivate::_adjustSize()
+{
+    Q_Q(ElaItemViewToolTip);
+    if (_toolTipText == nullptr || _mainLayout == nullptr)
+    {
+        return;
+    }
+    const QMargins margins = _mainLayout->contentsMargins();
+    const int maxContentWidth = qMax(60, 500 - margins.left() - margins.right());
+
+    //单行放得下就交给布局按自然宽度铺开 否则压到上限宽度再由 heightForWidth 计算折行高度
+    const bool needWrap = _toolTipText->getNaturalTextSize().width() > maxContentWidth;
+    if (needWrap)
+    {
+        _toolTipText->setIsWrapAnywhere(true);
+        _toolTipText->setFixedWidth(maxContentWidth);
+    }
+    else
+    {
+        _toolTipText->setIsWrapAnywhere(false);
+        _toolTipText->setMinimumWidth(0);
+        _toolTipText->setMaximumWidth(QWIDGETSIZE_MAX);
+    }
+    q->adjustSize();
 }

@@ -24,6 +24,12 @@ public:
     explicit ElaText(QString text, int pixelSize, QWidget* parent = nullptr);
     ~ElaText() override;
 
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
+    int heightForWidth(int width) const override;
+    //不折行时的自然文本尺寸 供需要按内容自适应宽度的部件（如 ToolTip）使用
+    QSize getNaturalTextSize() const;
+
 protected:
     virtual void paintEvent(QPaintEvent* event) override;
 };

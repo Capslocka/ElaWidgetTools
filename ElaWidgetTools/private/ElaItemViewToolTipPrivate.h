@@ -35,6 +35,7 @@ protected:
 private:
     void _doShowAnimation();
     void _updatePos();
+    void _adjustSize();
 
     ElaText* _toolTipText{nullptr};
     QVBoxLayout* _mainLayout{nullptr};

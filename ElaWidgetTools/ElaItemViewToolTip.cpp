@@ -108,33 +108,8 @@ void ElaItemViewToolTip::setToolTip(QString toolTip)
 {
     Q_D(ElaItemViewToolTip);
     d->_pToolTip = toolTip;
-    ElaText* text = d->_toolTipText;
-    text->setText(toolTip);
-
-    // 自适应宽度：单行自然宽，超过上限换行（保留富文本渲染）
-    const int shadow = d->_shadowBorderWidth;
-    text->setMinimumSize(0, 0);
-    text->setMaximumSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
-    text->setWordWrap(false);
-    const int naturalWidth = text->sizeHint().width();
-    const int maxContent = qMax(120, 400 - shadow * 4);
-    const bool wrapped = naturalWidth > maxContent;
-    const int width = qMin(naturalWidth, maxContent);
-
-    text->setWordWrap(wrapped);
-    text->setFixedWidth(width);
-    int height = 0;
-    if (wrapped)
-    {
-        height = text->heightForWidth(width);
-    }
-    if (height <= 0)
-    {
-        height = text->sizeHint().height();
-    }
-    text->setFixedHeight(height);
-    adjustSize();
-
+    d->_toolTipText->setText(toolTip);
+    d->_adjustSize();
     Q_EMIT pToolTipChanged();
 }
 

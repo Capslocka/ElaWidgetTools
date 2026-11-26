@@ -164,6 +164,7 @@ void ElaText::setElaIcon(ElaIconType::IconName elaIcon)
 {
     Q_D(ElaText);
     d->_pElaIcon = elaIcon;
+    updateGeometry();
     update();
     Q_EMIT pElaIconChanged();
 }
@@ -187,6 +188,65 @@ QColor ElaText::getIconColor() const
     return d_ptr->_pIconColor;
 }
 
+QSize ElaText::getNaturalTextSize() const
+{
+    Q_D(const ElaText);
+    if (d->_pElaIcon != ElaIconType::None)
+    {
+        return d->_iconSize();
+    }
+    return d->_textSize(-1) + d->_contentsExtra();
+}
+
+QSize ElaText::sizeHint() const
+{
+    Q_D(const ElaText);
+    if (d->_pElaIcon != ElaIconType::None)
+    {
+        return d->_iconSize().expandedTo(minimumSize());
+    }
+    //QLabel 已按 WordWrap 正确排版纯文本/富文本 只有任意断行时测量与绘制才交给自己
+    if (!d->_isOwnLayout())
+    {
+        return QLabel::sizeHint();
+    }
+    d->_ensureLayout();
+    return (d->_sizeHintTextSize + d->_contentsExtra()).expandedTo(minimumSize());
+}
+
+QSize ElaText::minimumSizeHint() const
+{
+    Q_D(const ElaText);
+    if (d->_pElaIcon != ElaIconType::None)
+    {
+        return d->_iconSize().expandedTo(minimumSize());
+    }
+    if (!d->_isOwnLayout())
+    {
+        return QLabel::minimumSizeHint();
+    }
+    d->_ensureLayout();
+    //宽度取最宽的不可断块 高度取单行 避免布局把文本压成 0 宽
+    const QSize extra = d->_contentsExtra();
+    const int height = qMin(d->_singleLineHeight + extra.height(), sizeHint().height());
+    return QSize(d->_minimumTextSize.width() + extra.width(), height).expandedTo(minimumSize());
+}
+
+int ElaText::heightForWidth(int width) const
+{
+    Q_D(const ElaText);
+    if (d->_pElaIcon != ElaIconType::None || !wordWrap())
+    {
+        return sizeHint().height();
+    }
+    if (!d->_isOwnLayout())
+    {
+        return QLabel::heightForWidth(width);
+    }
+    const QSize extra = d->_contentsExtra();
+    return d->_textSize(qMax(0, width - extra.width())).height() + extra.height();
+}
+
 void ElaText::paintEvent(QPaintEvent* event)
 {
     Q_D(ElaText);
@@ -205,21 +265,14 @@ void ElaText::paintEvent(QPaintEvent* event)
         painter.setPen(d->_pIconColor.isValid() ? d->_pIconColor : ElaThemeColor(d->_themeMode, BasicText));
         painter.drawText(rect(), Qt::AlignCenter, QChar((unsigned short)d->_pElaIcon));
         painter.restore();
+        return;
     }
-    else
+    if (d->_isOwnLayout())
     {
-        if (wordWrap() && d->_isWrapAnywhere)
-        {
-            QPainter painter(this);
-            painter.save();
-            painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-            painter.setPen(d->_pTextColor.isValid() ? d->_pTextColor : ElaThemeColor(d->_themeMode, BasicText));
-            painter.drawText(rect(), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap | Qt::TextWrapAnywhere, text());
-            painter.restore();
-        }
-        else
-        {
-            QLabel::paintEvent(event);
-        }
+        //QLabel 只按 WordWrap 排版 这里用同一份文本文档绘制 保证与测量一致（含富文本）
+        QPainter painter(this);
+        d->_paintText(&painter);
+        return;
     }
+    QLabel::paintEvent(event);
 }

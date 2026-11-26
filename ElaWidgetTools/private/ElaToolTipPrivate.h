@@ -33,6 +33,7 @@ private:
     int _shadowBorderWidth{6};
     void _doShowAnimation();
     void _updatePos();
+    void _adjustSize();
 };
 
 #endif // ELATOOLTIPPRIVATE_H
