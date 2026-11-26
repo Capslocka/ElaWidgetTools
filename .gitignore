@@ -20,3 +20,5 @@ cmake-build-*/
 /CMakeSettings.json
 __pycache__/
 *.pyc
+CMakePresets.json
+.*/
