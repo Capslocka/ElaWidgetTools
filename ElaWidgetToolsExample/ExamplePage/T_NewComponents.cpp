@@ -448,12 +448,23 @@ T_NewComponents::T_NewComponents(QWidget *parent)
 	customFlyoutBtn->setFixedSize(130, 38);
 	connect(customFlyoutBtn, &ElaPushButton::clicked, this, [=]() { customFlyout->showFlyout(customFlyoutBtn); });
 
+	// Hover 模式：轻量展示 鼠标移入即弹 移开即收
+	ElaFlyout *hoverFlyout = new ElaFlyout(this);
+	hoverFlyout->setTitle("悬停提示");
+	hoverFlyout->setContent("鼠标移入即显示，移开自动收起。");
+	hoverFlyout->setIsHoverShow(true);
+	ElaPushButton *hoverFlyoutBtn = new ElaPushButton("悬停 Flyout", this);
+	hoverFlyoutBtn->setFixedSize(120, 38);
+	hoverFlyout->setTarget(hoverFlyoutBtn);
+
 	ElaScrollPageArea *flyoutArea = new ElaScrollPageArea(this);
 	QHBoxLayout *flyoutLayout = new QHBoxLayout(flyoutArea);
 	flyoutLayout->addWidget(new ElaText("ElaFlyout", 15, this));
 	flyoutLayout->addWidget(flyoutBtn);
 	flyoutLayout->addSpacing(10);
 	flyoutLayout->addWidget(customFlyoutBtn);
+	flyoutLayout->addSpacing(10);
+	flyoutLayout->addWidget(hoverFlyoutBtn);
 	flyoutLayout->addStretch();
 
 	// ========== ElaSkeleton 示例 ==========

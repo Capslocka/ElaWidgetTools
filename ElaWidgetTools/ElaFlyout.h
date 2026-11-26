@@ -13,11 +13,14 @@ class ELA_EXPORT ElaFlyout : public QWidget
     Q_PROPERTY_CREATE_Q_H(QString, Title)
     Q_PROPERTY_CREATE_Q_H(QString, Content)
     Q_PROPERTY_CREATE_Q_H(bool, IsLightDismiss)
+    Q_PROPERTY_CREATE_Q_H(bool, IsHoverShow)
 public:
     explicit ElaFlyout(QWidget* parent = nullptr);
     ~ElaFlyout() override;
 
     void setContentWidget(QWidget* widget);
+    void setTarget(QWidget* target);
+    QWidget* getTarget() const;
     void showFlyout(QWidget* target);
     void closeFlyout();
 

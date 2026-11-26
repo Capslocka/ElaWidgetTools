@@ -1,10 +1,8 @@
 #include "ElaFlyout.h"
 
 #include <QApplication>
-#include <QGraphicsOpacityEffect>
 #include <QPainter>
 #include <QPropertyAnimation>
-#include <QScreen>
 #include <QVBoxLayout>
 
 #include "ElaFlyoutPrivate.h"
@@ -13,24 +11,22 @@ Q_PROPERTY_CREATE_Q_CPP(ElaFlyout, int, BorderRadius)
 Q_PROPERTY_CREATE_Q_CPP(ElaFlyout, QString, Title)
 Q_PROPERTY_CREATE_Q_CPP(ElaFlyout, QString, Content)
 Q_PROPERTY_CREATE_Q_CPP(ElaFlyout, bool, IsLightDismiss)
+Q_PROPERTY_CREATE_Q_CPP(ElaFlyout, bool, IsHoverShow)
 
 ElaFlyout::ElaFlyout(QWidget *parent)
-	: QWidget{nullptr}, d_ptr(new ElaFlyoutPrivate())
+	: QWidget(parent), d_ptr(new ElaFlyoutPrivate())
 {
 	Q_D(ElaFlyout);
 	d->q_ptr = this;
 	d->_pBorderRadius = 8;
 	d->_pIsLightDismiss = true;
+	d->_pIsHoverShow = false;
 	setObjectName("ElaFlyout");
 	setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
 	setAttribute(Qt::WA_TranslucentBackground);
 	d->_mainLayout = new QVBoxLayout(this);
 	int margin = d->_shadowBorderWidth + 8;
 	d->_mainLayout->setContentsMargins(margin, margin, margin, margin);
-
-	d->_opacityEffect = new QGraphicsOpacityEffect(this);
-	d->_opacityEffect->setOpacity(0);
-	setGraphicsEffect(d->_opacityEffect);
 
 	d->_themeMode = eTheme->getThemeMode();
 	connect(eTheme, &ElaTheme::themeModeChanged, this, [=](ElaThemeType::ThemeMode themeMode)
@@ -61,6 +57,17 @@ void ElaFlyout::setContentWidget(QWidget *widget)
 	d->_mainLayout->addWidget(widget);
 }
 
+void ElaFlyout::setTarget(QWidget *target)
+{
+	Q_D(ElaFlyout);
+	d->_setTarget(target);
+}
+
+QWidget *ElaFlyout::getTarget() const
+{
+	return d_ptr->_target.data();
+}
+
 void ElaFlyout::showFlyout(QWidget *target)
 {
 	Q_D(ElaFlyout);
@@ -68,78 +75,41 @@ void ElaFlyout::showFlyout(QWidget *target)
 	{
 		return;
 	}
-	// Calculate size based on content
-	if (!d->_contentWidget)
-	{
-		setFixedWidth(280);
-		int contentHeight = d->_shadowBorderWidth * 2 + 12;
-		int textWidth = 280 - d->_shadowBorderWidth * 2 - 30;
-		if (!d->_pTitle.isEmpty())
-		{
-			QFont titleFont = font();
-			titleFont.setPixelSize(14);
-			titleFont.setBold(true);
-			QFontMetrics tfm(titleFont);
-			contentHeight += tfm.height() + 6;
-		}
-		if (!d->_pContent.isEmpty())
-		{
-			QFont contentFont = font();
-			contentFont.setPixelSize(13);
-			QFontMetrics cfm(contentFont);
-			QRect br = cfm.boundingRect(QRect(0, 0, textWidth, 0), Qt::TextWordWrap, d->_pContent);
-			contentHeight += br.height() + 8;
-		}
-		contentHeight += 12;
-		setFixedHeight(contentHeight);
-	}
-	else
-	{
-		setMinimumWidth(0);
-		setMaximumWidth(QWIDGETSIZE_MAX);
-		setMinimumHeight(0);
-		setMaximumHeight(QWIDGETSIZE_MAX);
-		adjustSize();
-	}
-	QPoint targetGlobal = target->mapToGlobal(QPoint(0, target->height()));
-	int x = targetGlobal.x() + (target->width() - width()) / 2;
-	int y = targetGlobal.y() + 5;
+	const bool isSameTarget = d->_target == target;
+	d->_setTarget(target);
+	d->_updateSize();
+	d->_calculatePosition();
+	setAttribute(Qt::WA_ShowWithoutActivating, d->_pIsHoverShow);
 
-	QScreen *screen = QApplication::screenAt(targetGlobal);
-	if (screen)
+	//hover 模式只做幂等显示
+	if (d->_pIsHoverShow)
 	{
-		QRect screenRect = screen->availableGeometry();
-		if (x < screenRect.left())
+		if (!isVisible())
 		{
-			x = screenRect.left();
+			d->_doShowAnimation();
 		}
-		if (x + width() > screenRect.right())
-		{
-			x = screenRect.right() - width();
-		}
-		if (y + height() > screenRect.bottom())
-		{
-			y = targetGlobal.y() - target->height() - height() - 5;
-		}
-		if (y < screenRect.top())
-		{
-			y = screenRect.top();
-		}
+		return;
 	}
-	move(x, y);
-	show();
-	raise();
+	if (isVisible() && isSameTarget)
+	{
+		closeFlyout();
+		return;
+	}
+	d->_doShowAnimation();
 	if (d->_pIsLightDismiss)
 	{
 		qApp->installEventFilter(d);
 	}
-	d->_doShowAnimation();
 }
 
 void ElaFlyout::closeFlyout()
 {
 	Q_D(ElaFlyout);
 	qApp->removeEventFilter(d);
+	if (d->_showAnimation != nullptr)
+	{
+		d->_showAnimation->stop();
+	}
 	hide();
 	Q_EMIT closed();
 }
@@ -190,40 +160,4 @@ void ElaFlyout::paintEvent(QPaintEvent *event)
 		}
 	}
 	painter.restore();
-}
-
-// ElaFlyoutPrivate
-
-ElaFlyoutPrivate::ElaFlyoutPrivate(QObject *parent)
-	: QObject(parent)
-{
-}
-
-ElaFlyoutPrivate::~ElaFlyoutPrivate()
-{
-}
-
-bool ElaFlyoutPrivate::eventFilter(QObject *watched, QEvent *event)
-{
-	Q_Q(ElaFlyout);
-	if (event->type() == QEvent::MouseButtonPress)
-	{
-		QWidget *clickedWidget = qobject_cast<QWidget *>(watched);
-		if (clickedWidget && !q->isAncestorOf(clickedWidget) && clickedWidget != q)
-		{
-			q->closeFlyout();
-			return false;
-		}
-	}
-	return QObject::eventFilter(watched, event);
-}
-
-void ElaFlyoutPrivate::_doShowAnimation()
-{
-	QPropertyAnimation *animation = new QPropertyAnimation(_opacityEffect, "opacity");
-	animation->setDuration(250);
-	animation->setStartValue(0.0);
-	animation->setEndValue(1.0);
-	animation->setEasingCurve(QEasingCurve::InOutCubic);
-	animation->start(QAbstractAnimation::DeleteWhenStopped);
 }

@@ -2,11 +2,13 @@
 #define ELAFLYOUTPRIVATE_H
 
 #include <QObject>
+#include <QPoint>
+#include <QPointer>
 
 #include "ElaDef.h"
 class ElaFlyout;
 class QVBoxLayout;
-class QGraphicsOpacityEffect;
+class QPropertyAnimation;
 class ElaFlyoutPrivate : public QObject
 {
     Q_OBJECT
@@ -15,6 +17,7 @@ class ElaFlyoutPrivate : public QObject
     Q_PROPERTY_CREATE_D(QString, Title)
     Q_PROPERTY_CREATE_D(QString, Content)
     Q_PROPERTY_CREATE_D(bool, IsLightDismiss)
+    Q_PROPERTY_CREATE_D(bool, IsHoverShow)
 
 public:
     explicit ElaFlyoutPrivate(QObject* parent = nullptr);
@@ -26,13 +29,19 @@ protected:
 private:
     QVBoxLayout* _mainLayout{nullptr};
     QWidget* _contentWidget{nullptr};
-    QGraphicsOpacityEffect* _opacityEffect{nullptr};
+    QPropertyAnimation* _showAnimation{nullptr};
     ElaThemeType::ThemeMode _themeMode;
+    QPointer<QWidget> _target;
+    QPointer<QWidget> _targetWindow;
 #if defined(Q_OS_WIN) && QT_VERSION == QT_VERSION_CHECK(6, 11, 0)
     int _shadowBorderWidth{0};
 #else
     int _shadowBorderWidth{8};
 #endif
+    void _setTarget(QWidget* target);
+    void _updateSize();
+    void _calculatePosition();
+    bool _isAnchorOrSelf(const QPoint& globalPos) const;
     void _doShowAnimation();
 };
 
